@@ -136,7 +136,7 @@ namespace WifiAntennes
                     float y = i * rowH;
                     bool conn = ConnectedBssid != null && x.Bssid == ConnectedBssid;
                     bool locked = LockedBssid != null && x.Bssid == LockedBssid;
-                    Color c = x.Fresh ? Theme.LevelColor(x.Rssi) : Color.FromArgb(110, 110, 120);
+                    Color c = x.Fresh ? Theme.LevelColor(x.Rssi) : Color.FromArgb(170, 158, 136);
                     if (conn || locked)
                         using (var hb = new SolidBrush(Color.FromArgb(34, Theme.Accent)))
                         using (var path = Theme.Round(new RectangleF(0, y + 1 * k, Width - 1, rowH - 2 * k), 5 * k))
@@ -149,7 +149,7 @@ namespace WifiAntennes
                     float bx = 206 * k, bw = 56 * k, bh = 6 * k, by = y + rowH / 2 - bh / 2;
                     using (var tb = new SolidBrush(Theme.Track)) g.FillRectangle(tb, bx, by, bw, bh);
                     double t = Math.Max(0, Math.Min(1, (x.Rssi - Theme.Min) / (Theme.Max - Theme.Min)));
-                    using (var cb = new SolidBrush(c)) g.FillRectangle(cb, bx, by, (float)(bw * t), bh);
+                    Patte.Barre(g, c, bx, by, (float)(bw * t), bh);
                     string s = x.Rssi + " dBm";
                     var sz = g.MeasureString(s, fb);
                     using (var cb = new SolidBrush(c)) g.DrawString(s, fb, cb, Width - sz.Width - 2 * k, y + 3 * k);
@@ -208,7 +208,7 @@ namespace WifiAntennes
         Size Z(int w, int h) { return new Size(S(w), S(h)); }
         public float K { get { return k; } }
 
-        const int SideW = 172, TopH = 56, PageW = 940, PageH = 560;
+        const int SideW = 172, TopH = 66, PageW = 940, PageH = 560;
 
         // Le dernier reseau choisi est memorise dans %APPDATA%\WifiAntennes\reseau.txt
         public static string DataDir
@@ -306,14 +306,14 @@ namespace WifiAntennes
         void BuildUi()
         {
             // ---- bandeau du haut : reseau cible + etat de la connexion
-            L(this, Theme.GWifi, 16, 12, 40, 36, Theme.Icon(20f), Theme.Accent);
-            L(this, "Wi-Fi Antennes", 54, 14, 150, 30, Theme.Ui(13.5f, FontStyle.Bold), Theme.Fg);
-            L(this, "Réseau à optimiser", 214, 21, 124, 22, Theme.Ui(9.5f), Theme.Muted);
+            var haut = new Bandeau { Location = P(0, 0), Size = Z(SideW + PageW + 8, TopH) };
+            Controls.Add(haut);
+            L(haut, "Réseau à optimiser", 206, 17, 132, 22, Theme.Ui(9f), Theme.Muted);
             cbSsid = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat,
-                BackColor = Theme.Card, ForeColor = Theme.Fg, Font = Theme.Ui(10f),
-                Location = P(340, 17), Size = Z(240, 28)
+                BackColor = Patte.Papier, ForeColor = Theme.Fg, Font = Theme.Ui(10f),
+                Location = P(340, 13), Size = Z(240, 28)
             };
             cbSsid.SelectedIndexChanged += (s, e) =>
             {
@@ -324,9 +324,9 @@ namespace WifiAntennes
                 ResetStats();
                 FireTargetChanged();
             };
-            Controls.Add(cbSsid);
-            lblConnIcon = L(this, Theme.GInfo, 596, 20, 22, 22, Theme.Icon(11f), Theme.Muted);
-            lblConn = L(this, "Recherche de la carte Wi-Fi…", 620, 12, 490, 38, Theme.Ui(8.5f), Theme.Muted);
+            haut.Controls.Add(cbSsid);
+            lblConnIcon = L(haut, Theme.GInfo, 596, 16, 22, 22, Theme.Icon(11f), Theme.Muted);
+            lblConn = L(haut, "Recherche de la carte Wi-Fi…", 620, 7, 490, 38, Theme.Ui(8.5f), Theme.Muted);
             lblConn.TextAlign = ContentAlignment.MiddleLeft;
 
             // ---- menu de gauche
@@ -368,7 +368,7 @@ namespace WifiAntennes
             cSig.Controls.Add(dial);
             lblTrendIcon = L(cSig, Theme.GFlat, 16, 206, 26, 26, Theme.Icon(13f), Theme.Muted);
             lblTrend = L(cSig, "Comparaison avec la référence…", 44, 207, 306, 24, Theme.Ui(10.5f, FontStyle.Bold), Theme.Muted);
-            L(cSig, Theme.GStar, 16, 240, 22, 22, Theme.Icon(11f), Color.White);
+            L(cSig, Theme.GStar, 16, 240, 22, 22, Theme.Icon(11f), Theme.Fg);
             lblBest = L(cSig, "Record : —", 38, 239, 140, 22, Theme.Ui(10f, FontStyle.Bold), Theme.Fg);
             L(cSig, Theme.GPin, 186, 240, 22, 22, Theme.Icon(11f), Theme.Accent);
             lblRef = L(cSig, "Référence : —", 208, 239, 145, 22, Theme.Ui(10f), Theme.Muted);

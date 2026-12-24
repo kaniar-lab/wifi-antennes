@@ -39,7 +39,7 @@ namespace WifiAntennes
             {
                 case 0: return Theme.Good;
                 case 1: return Theme.Accent;
-                case 2: return Color.FromArgb(241, 160, 40);
+                case 2: return Theme.Warn;
                 case 3: return Theme.Bad;
                 default: return Theme.Accent;
             }

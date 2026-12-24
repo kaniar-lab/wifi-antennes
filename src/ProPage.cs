@@ -85,7 +85,7 @@ namespace WifiAntennes
                 int n = Math.Max(Series.Count, 2);
                 float step = (r - l) / (n - 1);
                 var run = new List<PointF>();
-                using (var pen = new Pen(Color.White, 2 * k) { LineJoin = LineJoin.Round })
+                using (var pen = new Pen(Theme.Fg, 2 * k) { LineJoin = LineJoin.Round })
                 using (var bad = new SolidBrush(Theme.Bad))
                 {
                     for (int i = 0; i < Series.Count; i++)
