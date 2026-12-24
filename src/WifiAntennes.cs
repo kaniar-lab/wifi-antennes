@@ -17,8 +17,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Wi-Fi Antennes")]
 [assembly: System.Reflection.AssemblyProduct("Wi-Fi Antennes")]
 [assembly: System.Reflection.AssemblyDescription("Aide au placement des antennes Wi-Fi")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.0.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.0.1.0")]
 // Securite : les DLL natives (wlanapi.dll) ne sont chargees que depuis System32,
 // jamais depuis le dossier de l'exe ou le dossier courant (anti DLL hijacking).
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -28,18 +28,18 @@ namespace WifiAntennes
     // ------------------------------------------------------------------ Theme
     static class Theme
     {
-        public static readonly Color Bg = Color.FromArgb(248, 243, 231);
-        public static readonly Color Card = Color.FromArgb(248, 243, 231);
-        public static readonly Color Hover = Color.FromArgb(240, 232, 213);
-        public static readonly Color Border = Color.FromArgb(221, 210, 188);
-        public static readonly Color Track = Color.FromArgb(232, 222, 200);
-        public static readonly Color Fg = Color.FromArgb(58, 49, 41);
-        public static readonly Color Muted = Color.FromArgb(100, 89, 73);
-        public static readonly Color Accent = Color.FromArgb(79, 112, 104);
-        public static readonly Color Good = Color.FromArgb(79, 112, 104);
-        public static readonly Color Bad = Color.FromArgb(168, 63, 56);
-        public static readonly Color Warn = Color.FromArgb(58, 49, 41);
-        public static readonly Color Side = Color.FromArgb(248, 243, 231);
+        public static readonly Color Bg = Color.FromArgb(20, 20, 24);
+        public static readonly Color Card = Color.FromArgb(32, 32, 38);
+        public static readonly Color Hover = Color.FromArgb(48, 48, 56);
+        public static readonly Color Border = Color.FromArgb(52, 52, 60);
+        public static readonly Color Track = Color.FromArgb(52, 52, 60);
+        public static readonly Color Fg = Color.FromArgb(236, 236, 241);
+        public static readonly Color Muted = Color.FromArgb(150, 150, 162);
+        public static readonly Color Accent = Color.FromArgb(88, 166, 255);
+        public static readonly Color Good = Color.FromArgb(46, 204, 113);
+        public static readonly Color Bad = Color.FromArgb(231, 76, 60);
+        public static readonly Color Warn = Color.FromArgb(241, 160, 40);
+        public static readonly Color Side = Color.FromArgb(26, 26, 31);
         public const string GHome = "\uE80F", GLive = "\uE7AD", GPro = "\uE9D9", GBolt = "\uE945", GBulb = "\uE82F",
             GLock = "\uE72E", GCopy = "\uE8C8", GDoc = "\uE8A5", GGear = "\uE713", GUndo = "\uE7A7", GWarn = "\uE7BA", GInfo = "\uE946", GLink = "\uE839";
         public const double Min = -95, Max = -45;
@@ -52,22 +52,21 @@ namespace WifiAntennes
 
         public static void Init()
         {
-            Patte.Charger();
             using (var fc = new InstalledFontCollection())
                 foreach (var f in fc.Families)
                     if (f.Name == "Segoe Fluent Icons") { IconFontName = f.Name; break; }
         }
 
         public static Font Icon(float size) { return new Font(IconFontName, size, FontStyle.Regular, GraphicsUnit.Point); }
-        public static Font Ui(float size, FontStyle st = FontStyle.Regular) { return size >= 12f && st == FontStyle.Bold ? Patte.Titre(size * 1.2f) : Patte.Texte(size, st); }
+        public static Font Ui(float size, FontStyle st = FontStyle.Regular) { return new Font("Segoe UI", size, st, GraphicsUnit.Point); }
 
         public static Color LevelColor(double d)
         {
-            if (d >= -60) return Color.FromArgb(79, 112, 104);
-            if (d >= -67) return Color.FromArgb(98, 126, 114);
-            if (d >= -72) return Color.FromArgb(125, 112, 92);
-            if (d >= -78) return Color.FromArgb(58, 49, 41);
-            return Color.FromArgb(168, 63, 56);
+            if (d >= -60) return Color.FromArgb(46, 204, 113);
+            if (d >= -67) return Color.FromArgb(163, 217, 72);
+            if (d >= -72) return Color.FromArgb(241, 196, 15);
+            if (d >= -78) return Color.FromArgb(230, 126, 34);
+            return Color.FromArgb(231, 76, 60);
         }
 
         public static string LevelName(double d)
@@ -108,16 +107,20 @@ namespace WifiAntennes
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             g.Clear(Parent != null ? Parent.BackColor : Theme.Bg);
             float k = g.DpiX / 96f;
+            using (var path = Theme.Round(new RectangleF(0, 0, Width - 1, Height - 1), 10 * k))
+            using (var b = new SolidBrush(Theme.Card))
+            using (var p = new Pen(Theme.Border))
+            {
+                g.FillPath(b, path);
+                g.DrawPath(p, path);
+            }
             if (!string.IsNullOrEmpty(Title))
-                using (var f = Patte.Titre(13f))
-                using (var tb = new SolidBrush(Theme.Fg))
-                {
-                    g.DrawString(Title, f, tb, 0, -1 * k);
-                    Patte.Trait(g, Theme.Fg, 2 * k, 20 * k, Width - 6 * k, 6 * k);
-                }
+                using (var f = Theme.Ui(8.5f, FontStyle.Bold))
+                using (var tb = new SolidBrush(Theme.Muted))
+                    g.DrawString(Title.ToUpperInvariant(), f, tb, 12 * k, 8 * k);
         }
     }
 
@@ -167,6 +170,7 @@ namespace WifiAntennes
             var track = RectangleF.Inflate(outer, -(12 * k + tw / 2), -(12 * k + tw / 2));
             using (var p = new Pen(Theme.Track, tw))
             {
+                p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
                 g.DrawArc(p, track, 150, 240);
             }
             if (Value.HasValue)
@@ -175,6 +179,7 @@ namespace WifiAntennes
                 if (sweep < 1) sweep = 1;
                 using (var p = new Pen(Theme.LevelColor(Value.Value), tw))
                 {
+                    p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
                     g.DrawArc(p, track, 150, sweep);
                 }
             }
@@ -192,7 +197,7 @@ namespace WifiAntennes
                 }
             };
             if (Ref.HasValue) tick(Ref.Value, Theme.Accent);
-            if (Best.HasValue) tick(Best.Value, Theme.Fg);
+            if (Best.HasValue) tick(Best.Value, Color.White);
 
             // bornes de l'echelle
             using (var f = Theme.Ui(7.5f))
@@ -207,7 +212,7 @@ namespace WifiAntennes
             // textes centraux
             string v = Value.HasValue ? Theme.Fmt(Value.Value) : "—";
             Color vc = Value.HasValue ? Theme.LevelColor(Value.Value) : Theme.Muted;
-            using (var f = Patte.Titre(40f))
+            using (var f = Theme.Ui(30f, FontStyle.Bold))
             using (var b = new SolidBrush(vc))
             {
                 var sz = g.MeasureString(v, f);
@@ -220,7 +225,7 @@ namespace WifiAntennes
                 g.DrawString("dBm", f, b, tcx - sz.Width / 2, tcy + 6 * k);
             }
             string lvl = Value.HasValue ? Theme.LevelName(Value.Value) : "Recherche…";
-            using (var f = Patte.Titre(16f))
+            using (var f = Theme.Ui(13f, FontStyle.Bold))
             using (var b = new SolidBrush(vc))
             {
                 var sz = g.MeasureString(lvl, f);
@@ -284,8 +289,8 @@ namespace WifiAntennes
                 var area = new List<PointF>(pts);
                 area.Add(new PointF(pts[pts.Count - 1].X, B));
                 area.Add(new PointF(pts[0].X, B));
-                using (var b = new SolidBrush(Color.FromArgb(24, Theme.Fg))) g.FillPolygon(b, area.ToArray());
-                using (var p = new Pen(Theme.Fg, 2 * k)) { p.LineJoin = LineJoin.Round; g.DrawLines(p, pts.ToArray()); }
+                using (var b = new SolidBrush(Color.FromArgb(26, 255, 255, 255))) g.FillPolygon(b, area.ToArray());
+                using (var p = new Pen(Color.White, 2 * k)) { p.LineJoin = LineJoin.Round; g.DrawLines(p, pts.ToArray()); }
                 var last = pts[pts.Count - 1];
                 using (var b = new SolidBrush(Theme.LevelColor(Data[Data.Count - 1])))
                     g.FillEllipse(b, last.X - 5 * k, last.Y - 5 * k, 10 * k, 10 * k);
@@ -307,8 +312,7 @@ namespace WifiAntennes
     {
         public string Glyph;
         public bool Toggle, Checked, Primary, Radio;
-        public Color Bout = Patte.BoutNeutre;   // couleur de la pointe : dit le type d'action
-        bool hover, bas;
+        bool hover;
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
 
         public IconButton(string glyph, string text)
@@ -323,56 +327,37 @@ namespace WifiAntennes
         protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnClick(EventArgs e) { if (!Enabled) return; if (Radio) Checked = true; else if (Toggle) Checked = !Checked; Invalidate(); base.OnClick(e); }
 
-        protected override void OnMouseDown(MouseEventArgs e) { bas = true; Invalidate(); base.OnMouseDown(e); }
-        protected override void OnMouseUp(MouseEventArgs e) { bas = false; Invalidate(); base.OnMouseUp(e); }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             g.Clear(Parent != null ? Parent.BackColor : Theme.Bg);
-            float k = g.DpiX / 96f, dy = 0;
-            bool planche = !Toggle && (!Radio || Checked);
-            Color fgc = !Enabled ? Color.FromArgb(150, 140, 122) : ((planche || hover || (Toggle && Checked)) ? Theme.Fg : Theme.Muted);
-            float tx = 30 * k;
-            if (planche)
+            float k = g.DpiX / 96f;
+            bool on = (Toggle || Radio) && Checked;
+            Color bg = Primary ? (hover ? Color.FromArgb(118, 186, 255) : Theme.Accent)
+                               : (on ? Color.FromArgb(58, Theme.Accent) : (hover ? Theme.Hover : Theme.Card));
+            Color bd = (on || Primary) ? Theme.Accent : Theme.Border;
+            if (!Enabled) { bg = Theme.Card; bd = Theme.Border; }
+            using (var path = Theme.Round(new RectangleF(0, 0, Width - 1, Height - 1), 7 * k))
+            using (var b = new SolidBrush(bg))
+            using (var p = new Pen(bd))
             {
-                float relief = Enabled ? 3 * k : 0;
-                bool enfonce = bas && Enabled;
-                Color bout = !Enabled ? Color.FromArgb(205, 193, 168) : ((Primary || Radio) ? Theme.Accent : Bout);
-                Color bois = !Enabled ? Theme.Hover : (hover && !Radio ? Color.FromArgb(224, 206, 170) : Patte.Bois);
-                Patte.Panneau(g, new RectangleF(0, 0, Width - 1, Height - 1), bois, bout, relief, enfonce);
-                dy = (enfonce ? 0.5f : -1.5f) * k;
-                if (!Enabled) dy = 0;
+                g.FillPath(b, path);
+                g.DrawPath(p, path);
             }
-            else if (Toggle)
+            Color fgc = (on || Primary) ? Color.White : ((Toggle || Radio) ? Theme.Muted : Theme.Fg);
+            if (!Enabled) fgc = Color.FromArgb(95, 95, 105);
+            using (var fi = Theme.Icon(11f))
+            using (var b = new SolidBrush((on && !Primary && Enabled) ? Theme.Accent : fgc))
             {
-                // interrupteur : petit panneau qui se retourne, a droite et vert = active
-                var r = new RectangleF(8 * k, Height / 2f - 7.5f * k, 28 * k, 15 * k);
-                var etat = g.Save();
-                if (!Checked) { g.TranslateTransform(2 * r.X + r.Width, 0); g.ScaleTransform(-1, 1); }
-                Patte.Panneau(g, r, Checked ? Theme.Accent : Patte.Bois, Checked ? Theme.Accent : Patte.BoutNeutre, 0, false);
-                g.Restore(etat);
-                tx = 42 * k;
+                var sz = g.MeasureString(Glyph, fi);
+                g.DrawString(Glyph, fi, b, 10 * k, (Height - sz.Height) / 2 + 1 * k);
             }
-            if (!Toggle)
-                using (var fi = Theme.Icon(11f)) using (var b = new SolidBrush(fgc))
-                {
-                    var sz = g.MeasureString(Glyph, fi);
-                    g.DrawString(Glyph, fi, b, 10 * k, (Height - sz.Height) / 2 + 1 * k + dy);
-                }
-            // le texte s'arrete avant la pointe peinte : corps reduit si besoin, jusqu'a 80 %
-            float taille = Font.SizeInPoints * 1.2f, place = Width - tx - (planche ? Height * 0.66f : 2 * k);
-            using (var essai = Patte.Bouton(taille))
+            using (var b = new SolidBrush(fgc))
             {
-                float large = g.MeasureString(Text, essai).Width;
-                if (large > place) taille *= Math.Max(0.8f, place / large);
-            }
-            using (var f = Patte.Bouton(taille)) using (var b = new SolidBrush(fgc))
-            {
-                var sz = g.MeasureString(Text, f);
-                g.DrawString(Text, f, b, tx, (Height - sz.Height) / 2 + dy);
+                var sz = g.MeasureString(Text, Font);
+                g.DrawString(Text, Font, b, 32 * k, (Height - sz.Height) / 2);
             }
         }
     }
@@ -393,18 +378,13 @@ namespace WifiAntennes
                 f.StartPosition = FormStartPosition.CenterParent; f.ShowInTaskbar = false; f.TopMost = true;
                 f.ClientSize = SZ(k, 420, 136);
                 var l = new Label { Text = message, Location = SP(k, 16, 14), Size = SZ(k, 390, 22) };
-                var tb = new TextBox { Text = def, Location = SP(k, 18, 42), Size = SZ(k, 384, 26), BackColor = Patte.Papier, ForeColor = Theme.Fg, BorderStyle = BorderStyle.FixedSingle };
-                var ok = new IconButton(Theme.GCheck, "Enregistrer") { Primary = true, Location = SP(k, 160, 84), Size = SZ(k, 124, 36) };
-                var ca = new IconButton(Theme.GCancel, "Annuler") { Location = SP(k, 296, 84), Size = SZ(k, 108, 36) };
-                ok.Click += (s, e) => f.DialogResult = DialogResult.OK;
-                ca.Click += (s, e) => f.DialogResult = DialogResult.Cancel;
-                tb.KeyDown += (s, e) =>
-                {
-                    if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; f.DialogResult = DialogResult.OK; }
-                    else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; f.DialogResult = DialogResult.Cancel; }
-                };
+                var tb = new TextBox { Text = def, Location = SP(k, 18, 42), Size = SZ(k, 384, 26), BackColor = Theme.Card, ForeColor = Theme.Fg, BorderStyle = BorderStyle.FixedSingle };
+                var ok = new Button { Text = "Enregistrer", DialogResult = DialogResult.OK, Location = SP(k, 206, 88), Size = SZ(k, 98, 32), FlatStyle = FlatStyle.Flat, BackColor = Theme.Accent, ForeColor = Color.White };
+                var ca = new Button { Text = "Annuler", DialogResult = DialogResult.Cancel, Location = SP(k, 310, 88), Size = SZ(k, 92, 32), FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Fg };
+                ok.FlatAppearance.BorderSize = 0; ca.FlatAppearance.BorderColor = Theme.Border;
                 f.Controls.AddRange(new Control[] { l, tb, ok, ca });
                 tb.MaxLength = 200;
+                f.AcceptButton = ok; f.CancelButton = ca;
                 f.Shown += (s, e) => { tb.SelectAll(); tb.Focus(); };
                 return f.ShowDialog(owner) == DialogResult.OK ? tb.Text.Trim() : null;
             }
