@@ -82,7 +82,6 @@ namespace WifiAntennes
             float k = g.DpiX / 96f;
             hits.Clear();
             float rowH = 53 * k, y = 0;
-            using (var fi = Theme.Icon(11f))
             using (var ft = Theme.Ui(9.5f, FontStyle.Bold))
             using (var fd = Theme.Ui(8.5f))
             using (var fbn = Theme.Ui(9f, FontStyle.Bold))
@@ -95,13 +94,7 @@ namespace WifiAntennes
                 {
                     if (y + rowH > Height + 1) break;
                     Color c = LevelColor(it.Level);
-                    using (var b = new SolidBrush(Color.FromArgb(40, c))) g.FillEllipse(b, 2 * k, y + 6 * k, 26 * k, 26 * k);
-                    using (var b = new SolidBrush(c))
-                    {
-                        string gl = LevelGlyph(it.Level);
-                        var gs = g.MeasureString(gl, fi);
-                        g.DrawString(gl, fi, b, 15 * k - gs.Width / 2, y + 19 * k - gs.Height / 2 + 1 * k);
-                    }
+                    Patte.Pastille(g, LevelGlyph(it.Level), c, 15 * k, y + 19 * k, 26 * k);
                     float bwid = it.Action != null ? 176 * k : 0;
                     float tx = 38 * k, tw = Width - tx - bwid - 14 * k;
                     using (var tb = new SolidBrush(it.Level >= 2 ? c : Theme.Fg))
@@ -111,7 +104,7 @@ namespace WifiAntennes
                     {
                         var r = new RectangleF(Width - bwid - 2 * k, y + 8 * k, bwid, 32 * k);
                         bool hot = hover == it && !Busy;
-                        Patte.Panneau(g, r, Busy ? Theme.Hover : (hot ? Color.FromArgb(224, 206, 170) : Patte.Bois), Busy ? Patte.BoutNeutre : Theme.Accent, Busy ? 0 : 3 * k, false);
+                        Patte.Panneau(g, r, Busy ? Theme.Hover : (hot ? Theme.BoisSurvol : Patte.Bois), Busy ? Patte.BoutNeutre : Theme.Accent, Busy ? 0 : 3 * k, false);
                         using (var fp = Patte.Bouton(11f)) using (var b = new SolidBrush(Busy ? Theme.Muted : Theme.Fg))
                             g.DrawString(it.Action, fp, b, new RectangleF(r.X, r.Y - 2 * k, r.Width - 20 * k, r.Height), sfc);
                         hits.Add(new KeyValuePair<RectangleF, Fix>(r, it));

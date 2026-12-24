@@ -64,7 +64,6 @@ namespace WifiAntennes
             float k = g.DpiX / 96f;
             if (scroll > Math.Max(0, content - Height)) scroll = Math.Max(0, content - Height);
             float y = -scroll, tx = 34 * k, tw = Width - tx - 8 * k;
-            using (var fi = Theme.Icon(11f))
             using (var ft = Theme.Ui(9.5f, FontStyle.Bold))
             using (var fd = Theme.Ui(8.5f))
             using (var fg = new SolidBrush(Theme.Fg))
@@ -74,12 +73,7 @@ namespace WifiAntennes
                 {
                     Color c = LevelColor(it.Level);
                     string glyph = it.Level >= 0 ? LevelGlyph(it.Level) : it.Glyph;
-                    using (var b = new SolidBrush(Color.FromArgb(40, c))) g.FillEllipse(b, 2 * k, y + 1 * k, 24 * k, 24 * k);
-                    using (var b = new SolidBrush(c))
-                    {
-                        var gs = g.MeasureString(glyph, fi);
-                        g.DrawString(glyph, fi, b, 14 * k - gs.Width / 2, y + 13 * k - gs.Height / 2 + 1 * k);
-                    }
+                    Patte.Pastille(g, glyph, c, 14 * k, y + 13 * k, 24 * k);
                     var ts = g.MeasureString(it.Title, ft, (int)tw);
                     using (var tb = new SolidBrush(it.Level >= 2 ? c : Theme.Fg)) g.DrawString(it.Title, ft, tb, new RectangleF(tx, y, tw, ts.Height));
                     var ds = g.MeasureString(it.Detail ?? "", fd, (int)tw);

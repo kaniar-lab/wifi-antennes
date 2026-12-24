@@ -54,7 +54,7 @@ namespace WifiAntennes
                         float cx = L + slot * (i + 0.5f);
                         float h = (float)(Math.Max(0, Math.Min(1, b.Frac)) * (B - T));
                         if (b.Mark) using (var hb = new SolidBrush(Color.FromArgb(26, Theme.Accent))) g.FillRectangle(hb, cx - slot / 2 + 1, 0, slot - 2, Height);
-                        if (h >= 1) using (var cb = new SolidBrush(b.Color)) g.FillRectangle(cb, cx - bw / 2, B - h, bw, h);
+                        if (h >= 1) using (var cb = new SolidBrush(Theme.Actuelle(b.Color))) g.FillRectangle(cb, cx - bw / 2, B - h, bw, h);
                         if (!string.IsNullOrEmpty(b.Top)) { var ts = g.MeasureString(b.Top, f); g.DrawString(b.Top, f, mu, cx - ts.Width / 2, Math.Max(0, B - h - 15 * k)); }
                         var ls = g.MeasureString(b.Label, b.Mark ? fb : f);
                         g.DrawString(b.Label, b.Mark ? fb : f, b.Mark ? fg : mu, cx - ls.Width / 2, B + 3 * k);

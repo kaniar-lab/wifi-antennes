@@ -17,8 +17,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Wi-Fi Antennes")]
 [assembly: System.Reflection.AssemblyProduct("Wi-Fi Antennes")]
 [assembly: System.Reflection.AssemblyDescription("Aide au placement des antennes Wi-Fi")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.2.0.0")]
 // Securite : les DLL natives (wlanapi.dll) ne sont chargees que depuis System32,
 // jamais depuis le dossier de l'exe ou le dossier courant (anti DLL hijacking).
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -28,18 +28,85 @@ namespace WifiAntennes
     // ------------------------------------------------------------------ Theme
     static class Theme
     {
-        public static readonly Color Bg = Color.FromArgb(248, 243, 231);
-        public static readonly Color Card = Color.FromArgb(248, 243, 231);
-        public static readonly Color Hover = Color.FromArgb(240, 232, 213);
-        public static readonly Color Border = Color.FromArgb(221, 210, 188);
-        public static readonly Color Track = Color.FromArgb(232, 222, 200);
-        public static readonly Color Fg = Color.FromArgb(58, 49, 41);
-        public static readonly Color Muted = Color.FromArgb(100, 89, 73);
-        public static readonly Color Accent = Color.FromArgb(79, 112, 104);
-        public static readonly Color Good = Color.FromArgb(79, 112, 104);
-        public static readonly Color Bad = Color.FromArgb(168, 63, 56);
-        public static readonly Color Warn = Color.FromArgb(58, 49, 41);
-        public static readonly Color Side = Color.FromArgb(248, 243, 231);
+        // Deux palettes, memes roles. Aucune teinte ne doit exister dans les deux : Basculer s'en sert pour convertir les controles.
+        public static Color Bg, Card, Hover, Border, Track, Fg, Muted, Accent, Good, Bad, Warn, Side;
+        public static Color Bon, Moyen, Perime, BoisSurvol, EteintTexte, EteintBout;
+        public static bool Sombre;
+
+        static Color C(int rgb) { return Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255); }
+        static Theme() { Palette(false); }
+
+        public static void Palette(bool sombre)
+        {
+            Sombre = sombre;
+            Bg = Card = Side = C(sombre ? 0x211C17 : 0xF8F3E7);
+            Hover = C(sombre ? 0x352C24 : 0xF0E8D5);
+            Border = C(sombre ? 0x4A3F33 : 0xDDD2BC);
+            Track = C(sombre ? 0x40362C : 0xE8DEC8);
+            Fg = Warn = C(sombre ? 0xF0E6D2 : 0x3A3129);
+            Muted = C(sombre ? 0xBCAE96 : 0x645949);
+            Accent = Good = C(sombre ? 0x8FB8AC : 0x4F7068);
+            Bad = C(sombre ? 0xE58F84 : 0xA83F38);
+            Bon = C(sombre ? 0x7FA396 : 0x627E72);
+            Moyen = C(sombre ? 0xB7A17C : 0x7D705C);
+            Perime = C(sombre ? 0x7C705F : 0xAA9E88);
+            BoisSurvol = C(sombre ? 0x6E5942 : 0xE0CEAA);
+            EteintTexte = C(sombre ? 0x8A7E6C : 0x968C7A);
+            EteintBout = C(sombre ? 0x51463A : 0xCDC1A8);
+            Patte.Palette(sombre);
+        }
+
+        static Color[] Teintes()
+        {
+            return new[] { Bg, Hover, Border, Track, Fg, Muted, Accent, Bad, Bon, Moyen, Perime, BoisSurvol, EteintTexte, EteintBout,
+                Patte.Bois, Patte.BoisClair, Patte.Toit, Patte.Papier, Patte.BoutNeutre };
+        }
+
+        static Color[] avant = new Color[0], apres = new Color[0];
+        // Couleur gardee dans des donnees (barres d'un test deja fait) : rend son equivalent dans la palette affichee
+        public static Color Actuelle(Color c)
+        {
+            for (int i = 0; i < avant.Length; i++) if (avant[i].ToArgb() == c.ToArgb()) return apres[i];
+            return c;
+        }
+
+        // Change de palette sans fermer la fenetre : chaque couleur posee sur un controle passe a son equivalent
+        public static void Basculer(Form f, bool sombre)
+        {
+            avant = Teintes();
+            Palette(sombre);
+            apres = Teintes();
+            Func<Color, Color> eq = Actuelle;
+            Action<Control> convertir = null;
+            convertir = c =>
+            {
+                foreach (Control enfant in c.Controls) convertir(enfant);   // enfants d'abord : ils heritent parfois du parent
+                Color fond = eq(c.BackColor), texte = eq(c.ForeColor);
+                c.BackColor = fond; c.ForeColor = texte;
+                var b = c as IconButton;
+                if (b != null) b.Bout = eq(b.Bout);
+            };
+            convertir(f);
+            Habiller(f);
+            f.Invalidate(true);
+        }
+
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int taille);
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string ids);
+
+        // Barre de titre et ascenseurs dessines par Windows
+        public static void Habiller(Control c)
+        {
+            try
+            {
+                var f = c as Form;
+                if (f != null && f.TopLevel) { int v = Sombre ? 1 : 0; DwmSetWindowAttribute(f.Handle, 20, ref v, 4); }
+                if (c is ListBox || c is TextBoxBase) SetWindowTheme(c.Handle, Sombre ? "DarkMode_Explorer" : "Explorer", null);
+            }
+            catch { }
+            foreach (Control enfant in c.Controls) Habiller(enfant);
+        }
+
         public const string GHome = "\uE80F", GLive = "\uE7AD", GPro = "\uE9D9", GBolt = "\uE945", GBulb = "\uE82F",
             GLock = "\uE72E", GCopy = "\uE8C8", GDoc = "\uE8A5", GGear = "\uE713", GUndo = "\uE7A7", GWarn = "\uE7BA", GInfo = "\uE946", GLink = "\uE839";
         public const double Min = -95, Max = -45;
@@ -63,11 +130,11 @@ namespace WifiAntennes
 
         public static Color LevelColor(double d)
         {
-            if (d >= -60) return Color.FromArgb(79, 112, 104);
-            if (d >= -67) return Color.FromArgb(98, 126, 114);
-            if (d >= -72) return Color.FromArgb(125, 112, 92);
-            if (d >= -78) return Color.FromArgb(58, 49, 41);
-            return Color.FromArgb(168, 63, 56);
+            if (d >= -60) return Accent;
+            if (d >= -67) return Bon;
+            if (d >= -72) return Moyen;
+            if (d >= -78) return Fg;
+            return Bad;
         }
 
         public static string LevelName(double d)
@@ -334,14 +401,14 @@ namespace WifiAntennes
             g.Clear(Parent != null ? Parent.BackColor : Theme.Bg);
             float k = g.DpiX / 96f, dy = 0;
             bool planche = !Toggle && (!Radio || Checked);
-            Color fgc = !Enabled ? Color.FromArgb(150, 140, 122) : ((planche || hover || (Toggle && Checked)) ? Theme.Fg : Theme.Muted);
+            Color fgc = !Enabled ? Theme.EteintTexte : ((planche || hover || (Toggle && Checked)) ? Theme.Fg : Theme.Muted);
             float tx = 30 * k;
             if (planche)
             {
                 float relief = Enabled ? 3 * k : 0;
                 bool enfonce = bas && Enabled;
-                Color bout = !Enabled ? Color.FromArgb(205, 193, 168) : ((Primary || Radio) ? Theme.Accent : Bout);
-                Color bois = !Enabled ? Theme.Hover : (hover && !Radio ? Color.FromArgb(224, 206, 170) : Patte.Bois);
+                Color bout = !Enabled ? Theme.EteintBout : ((Primary || Radio) ? Theme.Accent : Bout);
+                Color bois = !Enabled ? Theme.Hover : (hover && !Radio ? Theme.BoisSurvol : Patte.Bois);
                 Patte.Panneau(g, new RectangleF(0, 0, Width - 1, Height - 1), bois, bout, relief, enfonce);
                 dy = (enfonce ? 0.5f : -1.5f) * k;
                 if (!Enabled) dy = 0;
@@ -377,6 +444,41 @@ namespace WifiAntennes
         }
     }
 
+    // Liste deroulante dessinee aux couleurs du theme (celle de Windows reste blanche en sombre)
+    class Liste : ComboBox
+    {
+        public Liste()
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList; DrawMode = DrawMode.OwnerDrawFixed; FlatStyle = FlatStyle.Flat;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+        static void Texte(Graphics g, string s, Font f, Color c, Rectangle r)
+        {
+            TextRenderer.DrawText(g, s, f, r, c, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+        protected override void OnSelectedIndexChanged(EventArgs e) { Invalidate(); base.OnSelectedIndexChanged(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float k = g.DpiX / 96f;
+            g.Clear(Patte.Papier);
+            using (var p = new Pen(Focused ? Theme.Accent : Theme.Muted, 1.5f * k)) g.DrawRectangle(p, 0.75f * k, 0.75f * k, Width - 1.5f * k, Height - 1.5f * k);
+            Texte(g, SelectedItem as string ?? "", Font, Theme.Fg, new Rectangle((int)(6 * k), 0, (int)(Width - 32 * k), Height));
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float cx = Width - 15 * k, cy = Height / 2f;
+            using (var p = new Pen(Theme.Fg, 1.8f * k)) g.DrawLines(p, new[] { new PointF(cx - 5 * k, cy - 2.5f * k), new PointF(cx, cy + 2.5f * k), new PointF(cx + 5 * k, cy - 2.5f * k) });
+        }
+        protected override void OnDrawItem(DrawItemEventArgs e)
+        {
+            if (e.Index < 0) return;
+            bool choisi = (e.State & DrawItemState.Selected) != 0;
+            using (var b = new SolidBrush(choisi ? Patte.Bois : Patte.Papier)) e.Graphics.FillRectangle(b, e.Bounds);
+            Texte(e.Graphics, Items[e.Index] as string ?? "", Font, Theme.Fg, new Rectangle(e.Bounds.X + 4, e.Bounds.Y, e.Bounds.Width - 4, e.Bounds.Height));
+        }
+    }
+
     // ------------------------------------------------------------------ Boite de saisie
     static class Prompt
     {
@@ -405,6 +507,7 @@ namespace WifiAntennes
                 };
                 f.Controls.AddRange(new Control[] { l, tb, ok, ca });
                 tb.MaxLength = 200;
+                f.Load += (s, e) => Theme.Habiller(f);
                 f.Shown += (s, e) => { tb.SelectAll(); tb.Focus(); };
                 return f.ShowDialog(owner) == DialogResult.OK ? tb.Text.Trim() : null;
             }

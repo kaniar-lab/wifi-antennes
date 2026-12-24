@@ -136,7 +136,7 @@ namespace WifiAntennes
                     float y = i * rowH;
                     bool conn = ConnectedBssid != null && x.Bssid == ConnectedBssid;
                     bool locked = LockedBssid != null && x.Bssid == LockedBssid;
-                    Color c = x.Fresh ? Theme.LevelColor(x.Rssi) : Color.FromArgb(170, 158, 136);
+                    Color c = x.Fresh ? Theme.LevelColor(x.Rssi) : Theme.Perime;
                     if (conn || locked)
                         using (var hb = new SolidBrush(Color.FromArgb(34, Theme.Accent)))
                         using (var path = Theme.Round(new RectangleF(0, y + 1 * k, Width - 1, rowH - 2 * k), 5 * k))
@@ -231,6 +231,19 @@ namespace WifiAntennes
             catch { }
         }
 
+        // Clair ou sombre, memorise a cote du reseau
+        static string FichierApparence { get { return Path.Combine(DataDir, "apparence.txt"); } }
+        public static bool LireSombre()
+        {
+            try { return File.Exists(FichierApparence) && File.ReadAllText(FichierApparence).Trim() == "sombre"; }
+            catch { return false; }
+        }
+        void ChangerApparence(bool sombre)
+        {
+            try { Directory.CreateDirectory(DataDir); File.WriteAllText(FichierApparence, sombre ? "sombre" : "clair"); } catch { }
+            Theme.Basculer(this, sombre);
+        }
+
         // ---- interface
         Panel host, pageDash;
         readonly Control[] pages = new Control[6];
@@ -239,7 +252,7 @@ namespace WifiAntennes
         Dial dial; Graph graph; ApList aps; Card cardAps; Pulse pulse;
         Label lblTrendIcon, lblTrend, lblBest, lblRef, lblStatus, lblMarksEmpty, lblConn, lblConnIcon, lblHint, lblHintIcon;
         ComboBox cbSsid; ListBox lbMarks;
-        IconButton btnRef, btnMark, btnExport, btnReset, btnSound, btnTop;
+        IconButton btnRef, btnMark, btnExport, btnReset, btnSound, btnTop, btnNuit;
         System.Windows.Forms.Timer linkTimer;
 
         // ---- evenements pour les pages
@@ -309,9 +322,8 @@ namespace WifiAntennes
             var haut = new Bandeau { Location = P(0, 0), Size = Z(SideW + PageW + 8, TopH) };
             Controls.Add(haut);
             L(haut, "Réseau à optimiser", 206, 17, 132, 22, Theme.Ui(9f), Theme.Muted);
-            cbSsid = new ComboBox
+            cbSsid = new Liste
             {
-                DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat,
                 BackColor = Patte.Papier, ForeColor = Theme.Fg, Font = Theme.Ui(10f),
                 Location = P(340, 13), Size = Z(240, 28)
             };
@@ -345,7 +357,9 @@ namespace WifiAntennes
             btnSound = new IconButton(Theme.GVolume, "Sons") { Location = P(8, 300), Size = Z(SideW - 16, 32), Toggle = true, Checked = true, BackColor = Theme.Side, Font = Theme.Ui(9f) };
             btnTop = new IconButton(Theme.GPinTop, "Toujours visible") { Location = P(8, 338), Size = Z(SideW - 16, 32), Toggle = true, Checked = false, BackColor = Theme.Side, Font = Theme.Ui(9f) };
             btnTop.Click += (s, e) => TopMost = btnTop.Checked;
-            side.Controls.Add(btnSound); side.Controls.Add(btnTop);
+            btnNuit = new IconButton("", "Mode sombre") { Location = P(8, 376), Size = Z(SideW - 16, 32), Toggle = true, Checked = Theme.Sombre, BackColor = Theme.Side, Font = Theme.Ui(9f) };
+            btnNuit.Click += (s, e) => ChangerApparence(btnNuit.Checked);
+            side.Controls.Add(btnSound); side.Controls.Add(btnTop); side.Controls.Add(btnNuit);
             pulse = new Pulse { Location = P(12, PageH - 62), Size = Z(SideW - 22, 66), BackColor = Theme.Side };
             side.Controls.Add(pulse);
 
@@ -492,6 +506,7 @@ namespace WifiAntennes
             linkTimer = new System.Windows.Forms.Timer { Interval = 250 };
             linkTimer.Tick += (s, a) => LinkTick();
             linkTimer.Start();
+            Theme.Habiller(this);
             if (captureDir != null) StartCapture();
         }
 
@@ -921,7 +936,8 @@ namespace WifiAntennes
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 // WifiAntennes.exe [nom du reseau]   ou   WifiAntennes.exe --capture <dossier> [nom du reseau]
-                bool cap = args.Length >= 2 && args[0] == "--capture";
+                bool cap = args.Length >= 2 && args[0].StartsWith("--capture");   // --capture-sombre : memes images en sombre
+                Theme.Palette(cap ? args[0] == "--capture-sombre" : MainForm.LireSombre());
                 string ssid = cap ? (args.Length > 2 ? args[2] : null) : (args.Length > 0 ? args[0] : null);
                 Application.Run(new MainForm(ssid, cap ? args[1] : null));
             }
