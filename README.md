@@ -51,7 +51,7 @@ des bornes.
 Aucun outil à installer : le script utilise le compilateur C# fourni avec Windows.
 
 ```powershell
-git clone https://github.com/Alpaga-Kun/wifi-antennes.git
+git clone https://github.com/kaniar-lab/wifi-antennes.git
 cd wifi-antennes
 powershell -ExecutionPolicy Bypass -File .\build.ps1            # -> dist\WifiAntennes.exe
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Install   # + installe et crée les raccourcis Bureau / menu Démarrer
