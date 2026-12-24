@@ -20,19 +20,25 @@ function New-IconPng([int]$size) {
     $bmp = New-Object System.Drawing.Bitmap $size, $size
     $g   = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'
-    # patte kaniar-lab : fond blanc ocre, ondes vertes, antenne a l'encre
-    $g.Clear([System.Drawing.Color]::FromArgb(240, 228, 202))
-    $vert  = [System.Drawing.Color]::FromArgb(79, 112, 104)
-    $encre = [System.Drawing.Color]::FromArgb(58, 49, 41)
-    $cx = 128 * $s; $cy = 186 * $s
-    foreach ($ray in 62, 106, 150) {
-        $r = $ray * $s
-        $pen = New-Object System.Drawing.Pen $vert, ([float](27 * $s))
-        $g.DrawArc($pen, [float]($cx - $r), [float]($cy - $r), [float](2 * $r), [float](2 * $r), 228, 84)
+    $g.Clear([System.Drawing.Color]::Transparent)
+    $o = 8 * $s; $w = 240 * $s; $d = 112 * $s
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $path.AddArc($o, $o, $d, $d, 180, 90)
+    $path.AddArc($o + $w - $d, $o, $d, $d, 270, 90)
+    $path.AddArc($o + $w - $d, $o + $w - $d, $d, $d, 0, 90)
+    $path.AddArc($o, $o + $w - $d, $d, $d, 90, 90)
+    $path.CloseFigure()
+    $g.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(28, 28, 34))), $path)
+    $cx = 128 * $s; $cy = 182 * $s
+    $cols  = @([System.Drawing.Color]::FromArgb(46, 204, 113), [System.Drawing.Color]::FromArgb(163, 217, 72), [System.Drawing.Color]::FromArgb(241, 196, 15))
+    $radii = @(42, 78, 114)
+    for ($i = 0; $i -lt 3; $i++) {
+        $r = $radii[$i] * $s
+        $pen = New-Object System.Drawing.Pen $cols[$i], ([float](22 * $s))
+        $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
+        $g.DrawArc($pen, [float]($cx - $r), [float]($cy - $r), [float](2 * $r), [float](2 * $r), 225, 90)
     }
-    $b = New-Object System.Drawing.SolidBrush $encre
-    $g.FillEllipse($b, [float]($cx - 22 * $s), [float]($cy - 22 * $s), [float](44 * $s), [float](44 * $s))
-    $g.FillRectangle($b, [float]($cx - 7 * $s), [float]$cy, [float](14 * $s), [float](52 * $s))
+    $g.FillEllipse((New-Object System.Drawing.SolidBrush $cols[0]), [float]($cx - 16 * $s), [float]($cy - 16 * $s), [float](32 * $s), [float](32 * $s))
     $g.Dispose()
     $ms = New-Object System.IO.MemoryStream
     $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -71,10 +77,6 @@ $exe = Join-Path $dist 'WifiAntennes.exe'
 $cscArgs = @('/nologo', '/target:winexe', '/optimize+', '/codepage:65001', '/platform:anycpu',
     "/out:$exe", "/win32icon:$icoPath", "/win32manifest:$(Join-Path $src 'app.manifest')",
     '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll')
-# polices et logo embarques dans l'exe
-foreach ($f in @(Get-ChildItem (Join-Path $assets 'polices') -Filter '*.ttf') + @(Get-Item (Join-Path $assets 'zourit.png'))) {
-    $cscArgs += "/resource:$($f.FullName),$($f.Name)"
-}
 $cscArgs += @(Get-ChildItem $src -Filter '*.cs' | Sort-Object Name | ForEach-Object { $_.FullName })
 & $csc @cscArgs
 if ($LASTEXITCODE -ne 0) { throw "Compilation failed (code $LASTEXITCODE)." }
@@ -88,9 +90,6 @@ if ($Install) {
     Start-Sleep -Milliseconds 300
     $installed = Join-Path $target 'WifiAntennes.exe'
     Copy-Item -Force $exe $installed
-    # icone a part, sous un nom propre a ce dessin : Windows garde en memoire l'image liee a un nom de fichier
-    $icone = Join-Path $target 'antenne-verte.ico'
-    Copy-Item -Force $icoPath $icone
     $ws = New-Object -ComObject WScript.Shell
     $links = @(
         (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Wi-Fi Antennes.lnk'),
@@ -100,7 +99,7 @@ if ($Install) {
         $s = $ws.CreateShortcut($l)
         $s.TargetPath = $installed
         $s.WorkingDirectory = $target
-        $s.IconLocation = "$icone,0"
+        $s.IconLocation = "$installed,0"
         $s.Description = 'Wi-Fi Antennes - placement des antennes Wi-Fi'
         $s.Save()
     }
