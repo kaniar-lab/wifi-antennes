@@ -49,16 +49,16 @@ namespace WifiAntennes
             string v = Value.HasValue ? Theme.Fmt(Value.Value) : "—";
 
             float vx = 10 * k, vw;
-            using (var f = Theme.Ui(50f, FontStyle.Bold)) using (var b = new SolidBrush(vc))
+            using (var f = Patte.Titre(62f)) using (var b = new SolidBrush(vc))
             {
                 var sz = g.MeasureString(v, f);
                 vw = sz.Width;
                 g.DrawString(v, f, b, vx - 6 * k, -4 * k);
             }
             using (var f = Theme.Ui(12f)) using (var b = new SolidBrush(Theme.Muted))
-                g.DrawString("dBm", f, b, vx + vw - 14 * k, 50 * k);
+                g.DrawString("dBm", f, b, vx + vw - 2 * k, 58 * k);
             string lvl = !Value.HasValue ? "En attente de la première mesure…" : (Missed ? "Borne non reçue sur ce scan" : Theme.LevelName(Value.Value));
-            using (var f = Theme.Ui(14f, FontStyle.Bold)) using (var b = new SolidBrush(vc))
+            using (var f = Patte.Titre(18f)) using (var b = new SolidBrush(vc))
                 g.DrawString(lvl, f, b, vx, 86 * k);
 
             // ecart par rapport au point de depart
@@ -71,18 +71,18 @@ namespace WifiAntennes
                 string cap = d >= 2 ? "mieux qu'au départ" : (d <= -2 ? "moins bien qu'au départ" : "comme au départ");
                 float rx = Width - 236 * k;
                 using (var f = Theme.Icon(26f)) using (var b = new SolidBrush(dc)) g.DrawString(glyph, f, b, rx, 12 * k);
-                using (var f = Theme.Ui(26f, FontStyle.Bold)) using (var b = new SolidBrush(dc)) g.DrawString(txt, f, b, rx + 48 * k, 2 * k);
+                using (var f = Patte.Titre(30f)) using (var b = new SolidBrush(dc)) g.DrawString(txt, f, b, rx + 48 * k, 2 * k);
                 using (var f = Theme.Ui(10.5f)) using (var b = new SolidBrush(dc)) g.DrawString(cap, f, b, rx + 54 * k, 50 * k);
             }
 
             // barre de niveau avec reperes « depart » et « record »
             float bx = 12 * k, bw = Width - 24 * k, by = 140 * k, bh = 22 * k;
             Func<double, float> X = d => bx + bw * (float)Math.Max(0, Math.Min(1, (d - Theme.Min) / (Theme.Max - Theme.Min)));
-            using (var path = Theme.Round(new RectangleF(bx, by, bw, bh), bh / 2)) using (var b = new SolidBrush(Theme.Track)) g.FillPath(b, path);
+            using (var b = new SolidBrush(Theme.Track)) g.FillRectangle(b, bx, by, bw, bh);
             if (Value.HasValue)
             {
                 float w = Math.Max(bh, X(Value.Value) - bx);
-                using (var path = Theme.Round(new RectangleF(bx, by, w, bh), bh / 2)) using (var b = new SolidBrush(vc)) g.FillPath(b, path);
+                Patte.Barre(g, vc, bx, by, w, bh);
             }
             double[] z = { -78, -72, -67, -60 };
             using (var p = new Pen(Color.FromArgb(70, 0, 0, 0), 1.5f * k))
@@ -101,7 +101,7 @@ namespace WifiAntennes
                     using (var b = new SolidBrush(col)) g.DrawString(text, f, b, tx, by + bh + dy * k);
                 };
                 if (Ref.HasValue) mark(Ref.Value, Theme.Accent, "départ " + Theme.Fmt(Ref.Value), 6);
-                if (Best.HasValue) mark(Best.Value, Color.White, "record " + Theme.Fmt(Best.Value), 22);
+                if (Best.HasValue) mark(Best.Value, Theme.Fg, "record " + Theme.Fmt(Best.Value), 22);
             }
         }
     }

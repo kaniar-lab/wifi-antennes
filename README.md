@@ -96,7 +96,7 @@ Bouton **Conseils** en haut : à gauche, un diagnostic recalculé à chaque scan
 ## ⚙️ Fonctionnement
 
 - Lecture des bornes via l'**API Wi-Fi native de Windows** (`wlanapi.dll` : `WlanScan`, `WlanGetNetworkBssList`).
-- Interface **WinForms** dessinée sur mesure (thème sombre, icônes Segoe Fluent), compatible écrans haute résolution.
+- Interface **WinForms** dessinée sur mesure (patte graphique kaniar-lab : blanc ocré, encre et vert, panneaux de bois ; icônes Segoe Fluent), compatible écrans haute résolution.
 - Sources en C# dans [`src/`](src) : moteur de mesure, tableau de bord, orientation en direct, tests pro, optimisation.
 
 > 🔒 Sur Windows 11, l'accès à la liste des bornes Wi-Fi nécessite que la **localisation** soit autorisée pour les applications de bureau
@@ -121,4 +121,5 @@ Pour une confiance totale, compile-le toi-même depuis les sources (`build.ps1`)
 
 ## 📄 Licence
 
-[MIT](LICENSE)
+Code : [MIT](LICENSE). Police Barlow : [OFL](assets/polices/LICENCE-OFL.txt).
+Le logo zourit (`assets/zourit.png`) est réservé aux créations de kaniar-lab et n'est pas couvert par la licence MIT.
