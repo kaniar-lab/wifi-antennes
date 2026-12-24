@@ -52,7 +52,7 @@ namespace WifiAntennes
             // tour
             var body = new RectangleF(cx - 62 * k, 16 * k, 124 * k, Height - 22 * k);
             using (var path = Theme.Round(body, 8 * k))
-            using (var b = new SolidBrush(Color.FromArgb(240, 232, 213)))
+            using (var b = new SolidBrush(Theme.Hover))
             using (var p = new Pen(Theme.Fg, 1.5f * k))
             {
                 g.FillPath(b, path);
@@ -84,7 +84,7 @@ namespace WifiAntennes
             {
                 var r = new RectangleF(body.X - 30 * k, body.Y + body.Height * 0.35f, body.Width + 60 * k, 52 * k);
                 using (var path = Theme.Round(r, 8 * k))
-                using (var b = new SolidBrush(Color.FromArgb(240, 253, 250, 242)))
+                using (var b = new SolidBrush(Color.FromArgb(240, Patte.Papier)))
                 using (var p = new Pen(Theme.Accent))
                 {
                     g.FillPath(b, path);

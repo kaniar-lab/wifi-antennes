@@ -85,7 +85,7 @@ namespace WifiAntennes
                 Patte.Barre(g, vc, bx, by, w, bh);
             }
             double[] z = { -78, -72, -67, -60 };
-            using (var p = new Pen(Color.FromArgb(70, 0, 0, 0), 1.5f * k))
+            using (var p = new Pen(Color.FromArgb(70, Theme.Sombre ? Theme.Fg : Color.Black), 1.5f * k))
                 foreach (double t in z) g.DrawLine(p, X(t), by + 3 * k, X(t), by + bh - 3 * k);
             using (var f = Theme.Ui(8f)) using (var mu = new SolidBrush(Theme.Muted))
             {

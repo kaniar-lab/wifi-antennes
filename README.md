@@ -34,7 +34,7 @@ des bornes.
 
 - **Réseau cible indépendant de la connexion** : optimise « WiFi ECLA » tout en restant connecté à un partage de connexion.
 - **Mesures fraîches** : les valeurs périmées des bornes sont écartées, pour ne pas lire un vieux signal.
-- **Suivi d'une borne précise**, export CSV, mémoire du dernier réseau, fenêtre toujours visible, son activable.
+- **Suivi d'une borne précise**, export CSV, mémoire du dernier réseau, fenêtre toujours visible, son activable, **mode clair ou sombre**.
 
 ## ⬇️ Installation
 

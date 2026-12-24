@@ -1,4 +1,4 @@
-// Wi-Fi Antennes - patte graphique kaniar-lab : blanc ocre, encre et vert, panneaux de bois, trait de pinceau, lambrequin.
+﻿// Wi-Fi Antennes - patte graphique kaniar-lab : blanc ocre, encre et vert, panneaux de bois, trait de pinceau, lambrequin.
 // Memes regles que la charte de Vey out kouran : 2 couleurs au plus, rouge reserve aux alertes, relief sur ce qui se clique.
 using System;
 using System.Collections.Generic;
@@ -13,11 +13,16 @@ namespace WifiAntennes
 {
     static class Patte
     {
-        public static readonly Color Bois = Color.FromArgb(233, 217, 184);
-        public static readonly Color BoisClair = Color.FromArgb(248, 239, 219);
-        public static readonly Color Toit = Color.FromArgb(235, 223, 198);
-        public static readonly Color Papier = Color.FromArgb(253, 250, 242);
-        public static readonly Color BoutNeutre = Color.FromArgb(160, 147, 125);
+        public static Color Bois, BoisClair, Toit, Papier, BoutNeutre;
+        static Color C(int rgb) { return Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255); }
+        public static void Palette(bool sombre)
+        {
+            Bois = C(sombre ? 0x5A4836 : 0xE9D9B8);
+            BoisClair = C(sombre ? 0x66533F : 0xF8EFDB);
+            Toit = C(sombre ? 0x31281F : 0xEBDFC6);
+            Papier = C(sombre ? 0x2A231C : 0xFDFAF2);
+            BoutNeutre = C(sombre ? 0x8D7D66 : 0xA0937D);
+        }
 
         // ---- polices embarquees (Barlow, licence OFL)
         [DllImport("gdi32.dll")]
@@ -25,7 +30,8 @@ namespace WifiAntennes
         // une collection par famille : GDI+ ignore « Barlow Condensed » si « Barlow » est dans la meme
         static readonly PrivateFontCollection normales = new PrivateFontCollection(), demi = new PrivateFontCollection(), titres = new PrivateFontCollection();
         static FontFamily texte, titre, bouton;
-        public static Image Logo;
+        static Image logo, logoNuit;
+        public static Image Logo { get { return Theme.Sombre ? (logoNuit ?? logo) : logo; } }
 
         static byte[] Lire(string nom)
         {
@@ -56,7 +62,24 @@ namespace WifiAntennes
             if (normales.Families.Length > 0) texte = normales.Families[0];
             if (titres.Families.Length > 0) titre = titres.Families[0];
             if (demi.Families.Length > 0) bouton = demi.Families[0];
-            try { var l = Lire("zourit.png"); if (l != null) Logo = Image.FromStream(new MemoryStream(l)); } catch { }
+            try { var l = Lire("zourit.png"); if (l != null) { logo = Image.FromStream(new MemoryStream(l)); logoNuit = Nuit(logo); } } catch { }
+        }
+
+        // Logo pour fond sombre : l'encre devient blanc ocre, les yeux passent a l'encre, la lave garde sa couleur
+        static Image Nuit(Image jour)
+        {
+            var b = new Bitmap(jour);
+            for (int y = 0; y < b.Height; y++)
+                for (int x = 0; x < b.Width; x++)
+                {
+                    Color c = b.GetPixel(x, y);
+                    if (c.A == 0) continue;
+                    // v : clarte (les yeux blancs passent a l'encre) ; t : couleur (la lave reste)
+                    int max = Math.Max(c.R, Math.Max(c.G, c.B)), min = Math.Min(c.R, Math.Min(c.G, c.B));
+                    float v = max / 255f, t = Math.Min(1f, (max - min) / 90f), u = 1 - t;
+                    b.SetPixel(x, y, Color.FromArgb(c.A, (int)(c.R * t + (240 - 207 * v) * u), (int)(c.G * t + (230 - 202 * v) * u), (int)(c.B * t + (210 - 187 * v) * u)));
+                }
+            return b;
         }
 
         static Font Creer(FontFamily f, string secours, float taille, FontStyle st)
@@ -142,6 +165,30 @@ namespace WifiAntennes
                 Remplir(g, haut, bois, bout, 1f, true);
             }
             else Remplir(g, r, bois, bout, 1f, true);
+        }
+
+        // Pastille d'etat : un symbole centre dans un disque clair. Le « i » est dessine nu, car celui de la police a deja son cercle.
+        public static void Pastille(Graphics g, string glyphe, Color c, float cx, float cy, float d)
+        {
+            using (var b = new SolidBrush(Color.FromArgb(Theme.Sombre ? 56 : 40, c))) g.FillEllipse(b, cx - d / 2, cy - d / 2, d, d);
+            using (var b = new SolidBrush(c))
+            {
+                if (glyphe == Theme.GInfo)
+                {
+                    float u = d / 26f;
+                    g.FillEllipse(b, cx - 1.7f * u, cy - 7.4f * u, 3.4f * u, 3.4f * u);
+                    g.FillRectangle(b, cx - 1.3f * u, cy - 2.2f * u, 2.6f * u, 9.2f * u);
+                    return;
+                }
+                using (var p = new GraphicsPath())
+                using (var f = new FontFamily(Theme.IconFontName))
+                {
+                    p.AddString(glyphe, f, 0, d * 0.56f, PointF.Empty, StringFormat.GenericTypographic);
+                    var r = p.GetBounds();
+                    using (var m = new Matrix()) { m.Translate(cx - r.X - r.Width / 2, cy - r.Y - r.Height / 2); p.Transform(m); }
+                    g.FillPath(b, p);
+                }
+            }
         }
 
         // Barre de comparaison : une planche pleine couleur
