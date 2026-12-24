@@ -52,13 +52,13 @@ namespace WifiAntennes
             // tour
             var body = new RectangleF(cx - 62 * k, 16 * k, 124 * k, Height - 22 * k);
             using (var path = Theme.Round(body, 8 * k))
-            using (var b = new SolidBrush(Color.FromArgb(40, 40, 48)))
-            using (var p = new Pen(Color.FromArgb(78, 78, 90), 1.5f * k))
+            using (var b = new SolidBrush(Color.FromArgb(240, 232, 213)))
+            using (var p = new Pen(Theme.Fg, 1.5f * k))
             {
                 g.FillPath(b, path);
                 g.DrawPath(p, path);
             }
-            using (var p = new Pen(Color.FromArgb(70, 70, 82), 1.5f * k))
+            using (var p = new Pen(Patte.BoutNeutre, 1.5f * k))
             {
                 float fr = 22 * k, fy = body.Y + 36 * k;
                 g.DrawEllipse(p, cx - fr, fy - fr, 2 * fr, 2 * fr);
@@ -72,7 +72,7 @@ namespace WifiAntennes
 
             // equerre de la carte Wi-Fi
             float by = body.Bottom - 34 * k;
-            using (var b = new SolidBrush(Color.FromArgb(64, 64, 76)))
+            using (var b = new SolidBrush(Patte.Bois))
                 g.FillRectangle(b, cx - 54 * k, by - 9 * k, 108 * k, 18 * k);
             using (var f = Theme.Ui(7f)) using (var b = new SolidBrush(Theme.Muted))
             {
@@ -84,7 +84,7 @@ namespace WifiAntennes
             {
                 var r = new RectangleF(body.X - 30 * k, body.Y + body.Height * 0.35f, body.Width + 60 * k, 52 * k);
                 using (var path = Theme.Round(r, 8 * k))
-                using (var b = new SolidBrush(Color.FromArgb(230, 32, 32, 38)))
+                using (var b = new SolidBrush(Color.FromArgb(240, 253, 250, 242)))
                 using (var p = new Pen(Theme.Accent))
                 {
                     g.FillPath(b, path);
@@ -104,12 +104,12 @@ namespace WifiAntennes
                 double a = angs[i] * Math.PI / 180;
                 float x0 = xs[i], y0 = by;
                 float x1 = x0 + L * (float)Math.Sin(a), y1 = y0 - L * (float)Math.Cos(a);
-                using (var p = new Pen(Color.FromArgb(18, 18, 22), 14 * k))
+                using (var p = new Pen(Theme.Bg, 14 * k))
                 {
                     p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
                     g.DrawLine(p, x0, y0, x1, y1);
                 }
-                using (var p = new Pen(Color.FromArgb(225, 225, 232), 10 * k))
+                using (var p = new Pen(Theme.Fg, 10 * k))
                 {
                     p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
                     g.DrawLine(p, x0, y0, x1, y1);
@@ -130,13 +130,11 @@ namespace WifiAntennes
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(BackColor);
-            float k = g.DpiX / 96f, r = Height / 2f;
-            using (var path = Theme.Round(new RectangleF(0, 0, Width - 1, Height - 1), r))
-            using (var b = new SolidBrush(Theme.Track)) g.FillPath(b, path);
+            float k = g.DpiX / 96f;
+            using (var b = new SolidBrush(Theme.Track)) g.FillRectangle(b, 0, 0, Width, Height);
             float w = Max <= 0 ? 0 : (Width - 1) * Math.Min(1f, Value / (float)Max);
             if (w >= Height)
-                using (var path = Theme.Round(new RectangleF(0, 0, w, Height - 1), r))
-                using (var b = new SolidBrush(Value >= Max ? Theme.Good : Theme.Accent)) g.FillPath(b, path);
+                Patte.Barre(g, Value >= Max ? Theme.Good : Theme.Accent, 0, 0, w, Height);
         }
     }
 
@@ -182,7 +180,7 @@ namespace WifiAntennes
                     float bw = Width - 44 * k, bh = 6 * k, byy = y + 21 * k;
                     using (var tb = new SolidBrush(Theme.Track)) g.FillRectangle(tb, 0, byy, bw, bh);
                     double p = Math.Max(0, Math.Min(1, (m + 90) / 40.0));
-                    using (var cb = new SolidBrush(c)) g.FillRectangle(cb, 0, byy, (float)(bw * p), bh);
+                    Patte.Barre(g, c, 0, byy, (float)(bw * p), bh);
                     g.DrawString("±" + Theme.Fmt(sd), fs, mu, bw + 4 * k, y + 17 * k);
                 }
             }
@@ -482,7 +480,7 @@ namespace WifiAntennes
             else if (diff >= 1.5)
             {
                 sb.Append("Léger avantage pour « " + a.Name + " » (+" + Theme.Fmt(diff) + " dB). Clique sur « Revérifier le gagnant » pour confirmer.");
-                lblVerdict.ForeColor = Color.FromArgb(241, 196, 15);
+                lblVerdict.ForeColor = Theme.Warn;
             }
             else
             {
@@ -553,13 +551,7 @@ namespace WifiAntennes
             using (var bg = new SolidBrush(Theme.Card)) g.FillRectangle(bg, e.Bounds);
             var rr = new RectangleF(e.Bounds.X, e.Bounds.Y + 2 * kk, e.Bounds.Width - 1, e.Bounds.Height - 4 * kk);
             if (sel)
-                using (var path = Theme.Round(rr, 6 * kk))
-                using (var b = new SolidBrush(Color.FromArgb(40, Theme.Accent)))
-                using (var p = new Pen(Color.FromArgb(120, Theme.Accent)))
-                {
-                    g.FillPath(b, path);
-                    g.DrawPath(p, path);
-                }
+                Patte.Panneau(g, rr, Patte.Bois, Theme.Accent, 0, false);
             var w = Winner();
             float right = e.Bounds.Right - 6 * kk;
             if (w == t)

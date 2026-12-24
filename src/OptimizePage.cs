@@ -111,14 +111,9 @@ namespace WifiAntennes
                     {
                         var r = new RectangleF(Width - bwid - 2 * k, y + 8 * k, bwid, 32 * k);
                         bool hot = hover == it && !Busy;
-                        using (var path = Theme.Round(r, 7 * k))
-                        using (var b = new SolidBrush(Busy ? Theme.Card : (hot ? Theme.Accent : Color.FromArgb(50, Theme.Accent))))
-                        using (var p = new Pen(Busy ? Theme.Border : Theme.Accent))
-                        {
-                            g.FillPath(b, path);
-                            g.DrawPath(p, path);
-                        }
-                        using (var b = new SolidBrush(Busy ? Theme.Muted : Color.White)) g.DrawString(it.Action, fbn, b, r, sfc);
+                        Patte.Panneau(g, r, Busy ? Theme.Hover : (hot ? Color.FromArgb(224, 206, 170) : Patte.Bois), Busy ? Patte.BoutNeutre : Theme.Accent, Busy ? 0 : 3 * k, false);
+                        using (var fp = Patte.Bouton(11f)) using (var b = new SolidBrush(Busy ? Theme.Muted : Theme.Fg))
+                            g.DrawString(it.Action, fp, b, new RectangleF(r.X, r.Y - 2 * k, r.Width - 20 * k, r.Height), sfc);
                         hits.Add(new KeyValuePair<RectangleF, Fix>(r, it));
                     }
                     using (var p = new Pen(Color.FromArgb(40, Theme.Muted))) g.DrawLine(p, tx, y + rowH - 3 * k, Width - 2 * k, y + rowH - 3 * k);
